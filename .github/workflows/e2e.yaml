@@ -1,0 +1,209 @@
+name: E2E
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - release-*
+  pull_request: {}
+  workflow_dispatch: {}
+
+# Declare default permissions as read only.
+permissions: read-all
+
+env:
+  KIND_VERSION: 'v0.33.0'
+  KIND_CLUSTER_NAME: 'ci-testing'
+  KRUISE_CHART_VERSION: '1.9.3'
+  E2E_IMAGE: 'kuberik/kruise-rollout:e2e'
+
+jobs:
+
+  # Build the manager image once and share it with every e2e job.
+  build-image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build image
+        run: |
+          docker build --pull -t "${E2E_IMAGE}" .
+          docker save "${E2E_IMAGE}" -o kruise-rollout-e2e.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-image
+          path: kruise-rollout-e2e.tar
+          retention-days: 1
+
+  e2e:
+    name: ${{ matrix.suite.name }} (k8s ${{ matrix.k8s.minor }})
+    needs: build-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # Last three Kubernetes minors with kindest/node images (kind v0.33.0 release notes).
+        k8s:
+          - minor: '1.35'
+            image: 'kindest/node:v1.35.8'
+          - minor: '1.36'
+            image: 'kindest/node:v1.36.4'
+          - minor: '1.37'
+            image: 'kindest/node:v1.37.0'
+        suite:
+          - name: advanced-deployment
+            kruise: true
+            # one ginkgo --focus per line, run in order
+            focus: |
+              Advanced Deployment
+              Canary rollout with Ingress using advance deployment
+          - name: cloneset
+            kruise: true
+            focus: CloneSet canary rollout with Ingress
+          - name: daemonset
+            kruise: true
+            focus: DaemonSet canary rollout
+          - name: deployment
+            kruise: true
+            focus: Deployment canary rollout with Ingress
+          - name: deployment-minready
+            kruise: true
+            pkg: test/e2e/minready
+            kustomize_dir: config/e2e-minready
+          - name: native-daemonset
+            kruise: true
+            focus: Native DaemonSet batch rollout
+          - name: others
+            kruise: true
+            focus: Others
+          - name: statefulset
+            kruise: true
+            focus: StatefulSet canary rollout with Ingress
+          - name: v1beta1-bluegreen
+            kruise: true
+            focus: |
+              bluegreen disable hpa test case - autoscaling/v2 for v1.26
+              Bluegreen Release - Deployment - Ingress
+              Bluegreen Release - Cloneset - Ingress
+          - name: v1beta1-jump
+            kruise: true
+            focus: Step Jump
+          - name: gateway
+            kruise: false
+            focus: Canary rollout with Gateway API
+          - name: custom-network-provider
+            kruise: false
+            focus: Canary rollout with custom network provider
+            pre_apply: |
+              ./test/e2e/test_data/customNetworkProvider/istio_crd.yaml
+              ./test/e2e/test_data/customNetworkProvider/lua_script_configmap.yaml
+          - name: multi-network-provider
+            kruise: false
+            focus: Canary rollout with multiple network providers
+            pre_apply: |
+              ./test/e2e/test_data/customNetworkProvider/istio_crd.yaml
+              ./test/e2e/test_data/customNetworkProvider/lua_script_configmap.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Setup Kind Cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          node_image: ${{ matrix.k8s.image }}
+          cluster_name: ${{ env.KIND_CLUSTER_NAME }}
+          config: ./test/kind-conf.yaml
+          version: ${{ env.KIND_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-image
+      - name: Load image into kind
+        run: |
+          docker load -i kruise-rollout-e2e.tar
+          kind load docker-image --name="${KIND_CLUSTER_NAME}" "${E2E_IMAGE}"
+      - name: Install Kruise
+        if: ${{ matrix.suite.kruise }}
+        run: |
+          set -ex
+          kubectl cluster-info
+          make helm
+          helm repo add openkruise https://openkruise.github.io/charts/
+          helm repo update
+          helm install kruise openkruise/kruise --version "${KRUISE_CHART_VERSION}"
+          for ((i=1;i<10;i++));
+          do
+            set +e
+            PODS=$(kubectl get pod -n kruise-system | grep '1/1' | grep kruise-controller-manager | wc -l)
+            set -e
+            if [ "$PODS" -eq "2" ]; then
+              break
+            fi
+            sleep 3
+          done
+          set +e
+          PODS=$(kubectl get pod -n kruise-system | grep '1/1' | grep kruise-controller-manager | wc -l)
+          set -e
+          if [ "$PODS" -eq "2" ]; then
+            echo "Wait for kruise-manager ready successfully"
+          else
+            echo "Timeout to wait for kruise-manager ready"
+            exit 1
+          fi
+      - name: Install Kruise Rollout
+        env:
+          KUSTOMIZE_DIR: ${{ matrix.suite.kustomize_dir || 'config/default' }}
+        run: |
+          set -ex
+          kubectl cluster-info
+          IMG="${E2E_IMAGE}" ./scripts/deploy_kind.sh
+          kubectl rollout status deployment/kruise-rollout-controller-manager -n kruise-rollout --timeout=180s
+          for ((i=1;i<10;i++));
+          do
+            set +e
+            PODS=$(kubectl get pod -n kruise-rollout | grep '1/1' | wc -l)
+            set -e
+            if [ "$PODS" -eq "1" ]; then
+              break
+            fi
+            sleep 3
+          done
+          set +e
+          PODS=$(kubectl get pod -n kruise-rollout | grep '1/1' | wc -l)
+          kubectl get node -o yaml
+          kubectl get all -n kruise-rollout -o yaml
+          set -e
+          if [ "$PODS" -eq "1" ]; then
+            echo "Wait for kruise-rollout ready successfully"
+          else
+            echo "Timeout to wait for kruise-rollout ready"
+            exit 1
+          fi
+      - name: Run E2E Tests
+        env:
+          FOCUS: ${{ matrix.suite.focus }}
+          PRE_APPLY: ${{ matrix.suite.pre_apply }}
+          PKG: ${{ matrix.suite.pkg || 'test/e2e' }}
+        run: |
+          export KUBECONFIG=/home/runner/.kube/config
+          for f in $PRE_APPLY; do kubectl apply -f "$f"; done
+          make ginkgo
+          set +e
+          if [ -z "$FOCUS" ]; then
+            ./bin/ginkgo -timeout 60m -v "$PKG"
+            retVal=$?
+          else
+            retVal=0
+            while IFS= read -r focus; do
+              [ -z "$focus" ] && continue
+              ./bin/ginkgo -timeout 60m -v --focus="$focus" "$PKG" || retVal=$?
+              [ "$retVal" -ne 0 ] && break
+            done <<< "$FOCUS"
+          fi
+          if [ "${retVal}" -ne 0 ];then
+              echo "test fail, dump kruise-rollout logs"
+              kubectl get pod -n kruise-rollout --no-headers | grep manager | awk '{print $1}' | xargs kubectl logs -n kruise-rollout
+          fi
+          exit $retVal
