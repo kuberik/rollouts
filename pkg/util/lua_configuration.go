@@ -17,7 +17,6 @@ limitations under the License.
 package util
 
 import (
-	"io/ioutil"
 	"os"
 	"path/filepath"
 
@@ -39,7 +38,7 @@ func init() {
 			return nil
 		}
 		var data []byte
-		data, err = ioutil.ReadFile(filepath.Clean(path))
+		data, err = os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			klog.Errorf("Read file %s failed: %s", path, err.Error())
 			return err
