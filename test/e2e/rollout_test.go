@@ -3098,7 +3098,7 @@ var _ = SIGDescribe("Rollout", func() {
 			Expect(k8sClient.DeleteAllOf(context.TODO(), &v1alpha1.Rollout{}, client.InNamespace(namespace), client.PropagationPolicy(metav1.DeletePropagationForeground))).Should(Succeed())
 			WaitRolloutNotFound(rollout.Name)
 			Expect(GetObject(workload.Name, workload)).NotTo(HaveOccurred())
-			workload.Spec.UpdateStrategy.RollingUpdate.Partition = utilpointer.Int32(0)
+			workload.Spec.UpdateStrategy.RollingUpdate.Partition = &intstr.IntOrString{Type: intstr.Int, IntVal: 0}
 			UpdateDaemonSet(workload)
 			WaitDaemonSetAllPodsReady(workload)
 

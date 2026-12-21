@@ -62,7 +62,7 @@ var (
 				Type: "RollingUpdate",
 				RollingUpdate: &kruiseappsv1alpha1.RollingUpdateDaemonSet{
 					Paused:         pointer.Bool(true),
-					Partition:      pointer.Int32(10),
+					Partition:      &intstr.IntOrString{Type: intstr.Int, IntVal: 10},
 					MaxUnavailable: &intstr.IntOrString{Type: intstr.Int, IntVal: 1},
 				},
 			},
@@ -161,7 +161,7 @@ func TestCalculateBatchContext(t *testing.T) {
 						Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "foo"}},
 						UpdateStrategy: kruiseappsv1alpha1.DaemonSetUpdateStrategy{
 							RollingUpdate: &kruiseappsv1alpha1.RollingUpdateDaemonSet{
-								Partition: pointer.Int32(10),
+								Partition: &intstr.IntOrString{Type: intstr.Int, IntVal: 10},
 							},
 						},
 					},
@@ -234,7 +234,7 @@ func TestCalculateBatchContext(t *testing.T) {
 						Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": "foo"}},
 						UpdateStrategy: kruiseappsv1alpha1.DaemonSetUpdateStrategy{
 							RollingUpdate: &kruiseappsv1alpha1.RollingUpdateDaemonSet{
-								Partition: pointer.Int32(10),
+								Partition: &intstr.IntOrString{Type: intstr.Int, IntVal: 10},
 							},
 						},
 					},
@@ -369,7 +369,7 @@ func TestRealController(t *testing.T) {
 	fetch = &kruiseappsv1alpha1.DaemonSet{}
 	Expect(cli.Get(context.TODO(), daemonKey, fetch)).NotTo(HaveOccurred())
 	fmt.Println(*fetch.Spec.UpdateStrategy.RollingUpdate.Partition)
-	Expect(*fetch.Spec.UpdateStrategy.RollingUpdate.Partition).Should(Equal(int32(9)))
+	Expect(*fetch.Spec.UpdateStrategy.RollingUpdate.Partition).Should(Equal(intstr.FromInt32(9)))
 
 	err = controller.Finalize(context.Background(), release)
 	Expect(err).NotTo(HaveOccurred())

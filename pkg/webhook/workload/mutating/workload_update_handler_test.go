@@ -233,7 +233,7 @@ var (
 				Type: "RollingUpdate",
 				RollingUpdate: &kruisev1aplphal.RollingUpdateDaemonSet{
 					Paused:         pointer.Bool(true),
-					Partition:      pointer.Int32(10),
+					Partition:      &intstr.IntOrString{Type: intstr.Int, IntVal: 10},
 					MaxUnavailable: &intstr.IntOrString{Type: intstr.Int, IntVal: 1},
 				},
 			},
@@ -1575,7 +1575,7 @@ func TestHandlerDaemonSet(t *testing.T) {
 				obj := daemonSetDemo.DeepCopy()
 				obj.Spec.Template.Spec.Containers[0].Image = "echoserver:v2"
 				obj.Annotations[util.InRolloutProgressingAnnotation] = `{"rolloutName":"rollout-demo"}`
-				obj.Spec.UpdateStrategy.RollingUpdate.Partition = pointer.Int32(math.MaxInt16)
+				obj.Spec.UpdateStrategy.RollingUpdate.Partition = &intstr.IntOrString{Type: intstr.Int, IntVal: math.MaxInt16}
 				return obj
 			},
 			getRollout: func() *appsv1beta1.Rollout {
