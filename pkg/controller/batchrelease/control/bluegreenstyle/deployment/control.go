@@ -71,6 +71,8 @@ func (rc *realController) BuildController() (bluegreenstyle.Interface, error) {
 	if err := rc.client.Get(context.TODO(), rc.key, object); err != nil {
 		return rc, err
 	}
+	// typed reads do not always carry TypeMeta; the HPA lookup and owner references rely on it
+	object.GetObjectKind().SetGroupVersionKind(apps.SchemeGroupVersion.WithKind("Deployment"))
 	rc.object = object
 	rc.WorkloadInfo = rc.getWorkloadInfo(object)
 	return rc, nil
