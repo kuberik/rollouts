@@ -182,8 +182,12 @@ func (rc *realController) CalculateBatchContext(release *v1beta1.BatchRelease) (
 
 	currentPartition := intstr.FromInt(0)
 	if rc.object.Spec.UpdateStrategy.RollingUpdate.Partition != nil {
-		intPartition := *rc.object.Spec.UpdateStrategy.RollingUpdate.Partition
-		currentPartition = intstr.FromInt(int(intPartition))
+		// Partition is an IntOrString in kruise-api >= v1.8; resolve percentages against the replicas.
+		partition, err := intstr.GetScaledValueFromIntOrPercent(rc.object.Spec.UpdateStrategy.RollingUpdate.Partition, int(rc.Replicas), true)
+		if err != nil {
+			return nil, fmt.Errorf("invalid daemonset partition: %w", err)
+		}
+		currentPartition = intstr.FromInt(partition)
 	}
 
 	batchContext := &batchcontext.BatchContext{
