@@ -127,3 +127,18 @@ func TestPodTemplateHashFieldsAreHandled(t *testing.T) {
 		t.Errorf("expected newer k8s.io/api fields to be detected")
 	}
 }
+
+// A BatchRelease for a Deployment stores status.updateRevision, and compares it with the revision
+// computed from the live Deployment on every reconcile. A value stored by v0.6.x must still be
+// the current one after an upgrade, otherwise the batch release restarts.
+func TestBatchReleaseUpdateRevisionMatchesLegacyHash(t *testing.T) {
+	dep := deployment.DeepCopy()
+	status := ParseWorkloadStatus(dep)
+	if status.UpdateRevision != "c9dcf87d5" {
+		t.Fatalf("updateRevision of an unchanged Deployment is %s, v0.6.3 stored c9dcf87d5", status.UpdateRevision)
+	}
+	info := &WorkloadInfo{Status: *status}
+	if info.IsRevisionNotEqual("c9dcf87d5") {
+		t.Fatalf("revision stored by v0.6.3 must be recognised as the current update revision")
+	}
+}
