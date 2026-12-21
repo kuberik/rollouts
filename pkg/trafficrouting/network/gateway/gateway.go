@@ -18,12 +18,14 @@ import (
 	"reflect"
 
 	"k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/util/retry"
 	"k8s.io/klog/v2"
 	utilpointer "k8s.io/utils/pointer"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	gatewayv1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 
 	"github.com/openkruise/rollouts/api/v1beta1"
@@ -43,6 +45,8 @@ type Config struct {
 type gatewayController struct {
 	client.Client
 	conf Config
+	// legacyVersion is set when the cluster only serves the v1beta1 HTTPRoute API.
+	legacyVersion bool
 }
 
 // NewGatewayTrafficRouting The Gateway API is a part of the SIG Network.
@@ -55,8 +59,34 @@ func NewGatewayTrafficRouting(client client.Client, conf Config) (network.Networ
 }
 
 func (r *gatewayController) Initialize(ctx context.Context) error {
-	route := &gatewayv1beta1.HTTPRoute{}
-	return r.Get(ctx, types.NamespacedName{Namespace: r.conf.Namespace, Name: *r.conf.TrafficConf.HTTPRouteName}, route)
+	_, err := r.getHTTPRoute(ctx)
+	return err
+}
+
+// getHTTPRoute reads the configured HTTPRoute through the GA gateway.networking.k8s.io/v1 API.
+// If the cluster does not serve v1 HTTPRoute (older Gateway API CRDs that only ship v1beta1),
+// it falls back to reading the v1beta1 version, which has an identical schema.
+func (r *gatewayController) getHTTPRoute(ctx context.Context) (*gatewayv1.HTTPRoute, error) {
+	key := types.NamespacedName{Namespace: r.conf.Namespace, Name: *r.conf.TrafficConf.HTTPRouteName}
+	route := &gatewayv1.HTTPRoute{}
+	err := r.Get(ctx, key, route)
+	if err == nil || !meta.IsNoMatchError(err) {
+		return route, err
+	}
+	legacy := &gatewayv1beta1.HTTPRoute{}
+	if err := r.Get(ctx, key, legacy); err != nil {
+		return nil, err
+	}
+	r.legacyVersion = true
+	return (*gatewayv1.HTTPRoute)(legacy), nil
+}
+
+// updateHTTPRoute writes the HTTPRoute back using the API version it was read with.
+func (r *gatewayController) updateHTTPRoute(ctx context.Context, route *gatewayv1.HTTPRoute) error {
+	if r.legacyVersion {
+		return r.Update(ctx, (*gatewayv1beta1.HTTPRoute)(route))
+	}
+	return r.Update(ctx, route)
 }
 
 func (r *gatewayController) EnsureRoutes(ctx context.Context, strategy *v1beta1.TrafficRoutingStrategy) (bool, error) {
@@ -68,8 +98,7 @@ func (r *gatewayController) EnsureRoutes(ctx context.Context, strategy *v1beta1.
 	}
 	matches := strategy.Matches
 	// headerModifier := strategy.RequestHeaderModifier
-	var httpRoute gatewayv1beta1.HTTPRoute
-	err := r.Get(ctx, types.NamespacedName{Namespace: r.conf.Namespace, Name: *r.conf.TrafficConf.HTTPRouteName}, &httpRoute)
+	httpRoute, err := r.getHTTPRoute(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -79,14 +108,14 @@ func (r *gatewayController) EnsureRoutes(ctx context.Context, strategy *v1beta1.
 		return true, nil
 	}
 	// set route
-	routeClone := &gatewayv1beta1.HTTPRoute{}
 	if err = retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-		if err = r.Client.Get(context.TODO(), types.NamespacedName{Namespace: httpRoute.Namespace, Name: httpRoute.Name}, routeClone); err != nil {
+		routeClone, err := r.getHTTPRoute(ctx)
+		if err != nil {
 			klog.Errorf("error getting updated httpRoute(%s/%s) from client", httpRoute.Namespace, httpRoute.Name)
 			return err
 		}
 		routeClone.Spec.Rules = desiredRule
-		return r.Client.Update(context.TODO(), routeClone)
+		return r.updateHTTPRoute(ctx, routeClone)
 	}); err != nil {
 		klog.Errorf("update %s httpRoute(%s) failed: %s", r.conf.Key, httpRoute.Name, err.Error())
 		return false, err
@@ -96,8 +125,7 @@ func (r *gatewayController) EnsureRoutes(ctx context.Context, strategy *v1beta1.
 }
 
 func (r *gatewayController) Finalise(ctx context.Context) (bool, error) {
-	httpRoute := &gatewayv1beta1.HTTPRoute{}
-	err := r.Get(ctx, types.NamespacedName{Namespace: r.conf.Namespace, Name: *r.conf.TrafficConf.HTTPRouteName}, httpRoute)
+	httpRoute, err := r.getHTTPRoute(ctx)
 	if err != nil {
 		if errors.IsNotFound(err) {
 			return false, nil
@@ -110,14 +138,14 @@ func (r *gatewayController) Finalise(ctx context.Context) (bool, error) {
 	if reflect.DeepEqual(httpRoute.Spec.Rules, desiredRule) {
 		return false, nil
 	}
-	routeClone := &gatewayv1beta1.HTTPRoute{}
 	if err = retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-		if err = r.Client.Get(context.TODO(), types.NamespacedName{Namespace: httpRoute.Namespace, Name: httpRoute.Name}, routeClone); err != nil {
+		routeClone, err := r.getHTTPRoute(ctx)
+		if err != nil {
 			klog.Errorf("error getting updated httpRoute(%s/%s) from client", httpRoute.Namespace, httpRoute.Name)
 			return err
 		}
 		routeClone.Spec.Rules = desiredRule
-		return r.Client.Update(context.TODO(), routeClone)
+		return r.updateHTTPRoute(ctx, routeClone)
 	}); err != nil {
 		klog.Errorf("update %s httpRoute(%s) failed: %s", r.conf.Key, httpRoute.Name, err.Error())
 		return false, err
@@ -126,8 +154,8 @@ func (r *gatewayController) Finalise(ctx context.Context) (bool, error) {
 	return true, nil
 }
 
-func (r *gatewayController) buildDesiredHTTPRoute(rules []gatewayv1beta1.HTTPRouteRule, weight *int32, matches []v1beta1.HttpRouteMatch) []gatewayv1beta1.HTTPRouteRule {
-	var desired []gatewayv1beta1.HTTPRouteRule
+func (r *gatewayController) buildDesiredHTTPRoute(rules []gatewayv1.HTTPRouteRule, weight *int32, matches []v1beta1.HttpRouteMatch) []gatewayv1.HTTPRouteRule {
+	var desired []gatewayv1.HTTPRouteRule
 	// Only when finalize method parameter weight=-1,
 	// then we need to remove the canary route policy and restore to the original configuration
 	if weight != nil && *weight == -1 {
@@ -153,9 +181,9 @@ func (r *gatewayController) buildDesiredHTTPRoute(rules []gatewayv1beta1.HTTPRou
 	return r.buildCanaryWeightHttpRoutes(rules, weight)
 }
 
-func (r *gatewayController) buildCanaryHeaderHttpRoutes(rules []gatewayv1beta1.HTTPRouteRule, matches []v1beta1.HttpRouteMatch) []gatewayv1beta1.HTTPRouteRule {
-	var desired []gatewayv1beta1.HTTPRouteRule
-	var canaries []gatewayv1beta1.HTTPRouteRule
+func (r *gatewayController) buildCanaryHeaderHttpRoutes(rules []gatewayv1.HTTPRouteRule, matches []v1beta1.HttpRouteMatch) []gatewayv1.HTTPRouteRule {
+	var desired []gatewayv1.HTTPRouteRule
+	var canaries []gatewayv1.HTTPRouteRule
 	pathMatches := util.FilterHttpRouteMatch(matches, func(match v1beta1.HttpRouteMatch) bool {
 		return match.Path != nil
 	})
@@ -174,12 +202,12 @@ func (r *gatewayController) buildCanaryHeaderHttpRoutes(rules []gatewayv1beta1.H
 		// according to stable rule to create canary rule
 		canaryRule := rule.DeepCopy()
 		_, canaryRef := getServiceBackendRef(*canaryRule, r.conf.StableService)
-		canaryRef.Name = gatewayv1beta1.ObjectName(r.conf.CanaryService)
-		canaryRule.BackendRefs = []gatewayv1beta1.HTTPBackendRef{*canaryRef}
+		canaryRef.Name = gatewayv1.ObjectName(r.conf.CanaryService)
+		canaryRule.BackendRefs = []gatewayv1.HTTPBackendRef{*canaryRef}
 		// set canary headers in httpRoute
-		var newMatches []gatewayv1beta1.HTTPRouteMatch
+		var newMatches []gatewayv1.HTTPRouteMatch
 		for _, pathMatch := range pathMatches {
-			newMatches = append(newMatches, gatewayv1beta1.HTTPRouteMatch{
+			newMatches = append(newMatches, gatewayv1.HTTPRouteMatch{
 				Path:        pathMatch.Path,
 				Headers:     pathMatch.Headers,
 				QueryParams: pathMatch.QueryParams,
@@ -210,8 +238,8 @@ func (r *gatewayController) buildCanaryHeaderHttpRoutes(rules []gatewayv1beta1.H
 	return desired
 }
 
-func (r *gatewayController) buildCanaryWeightHttpRoutes(rules []gatewayv1beta1.HTTPRouteRule, weight *int32) []gatewayv1beta1.HTTPRouteRule {
-	var desired []gatewayv1beta1.HTTPRouteRule
+func (r *gatewayController) buildCanaryWeightHttpRoutes(rules []gatewayv1.HTTPRouteRule, weight *int32) []gatewayv1.HTTPRouteRule {
+	var desired []gatewayv1.HTTPRouteRule
 	for i := range rules {
 		rule := rules[i]
 		_, stableRef := getServiceBackendRef(rule, r.conf.StableService)
@@ -222,7 +250,7 @@ func (r *gatewayController) buildCanaryWeightHttpRoutes(rules []gatewayv1beta1.H
 		_, canaryRef := getServiceBackendRef(rule, r.conf.CanaryService)
 		if canaryRef == nil {
 			canaryRef = stableRef.DeepCopy()
-			canaryRef.Name = gatewayv1beta1.ObjectName(r.conf.CanaryService)
+			canaryRef.Name = gatewayv1.ObjectName(r.conf.CanaryService)
 		}
 		stableWeight, canaryWeight := generateCanaryWeight(*weight)
 		stableRef.Weight = &stableWeight
@@ -242,7 +270,7 @@ func generateCanaryWeight(canaryPercent int32) (stableWeight int32, canaryWeight
 }
 
 // int indicates ref index
-func getServiceBackendRef(rule gatewayv1beta1.HTTPRouteRule, serviceName string) (int, *gatewayv1beta1.HTTPBackendRef) {
+func getServiceBackendRef(rule gatewayv1.HTTPRouteRule, serviceName string) (int, *gatewayv1.HTTPBackendRef) {
 	for i := range rule.BackendRefs {
 		ref := rule.BackendRefs[i]
 		if ref.Kind != nil && *ref.Kind == "Service" && string(ref.Name) == serviceName {
@@ -252,7 +280,7 @@ func getServiceBackendRef(rule gatewayv1beta1.HTTPRouteRule, serviceName string)
 	return 0, nil
 }
 
-func setServiceBackendRef(rule *gatewayv1beta1.HTTPRouteRule, ref gatewayv1beta1.HTTPBackendRef) {
+func setServiceBackendRef(rule *gatewayv1.HTTPRouteRule, ref gatewayv1.HTTPBackendRef) {
 	if ref.Kind == nil || *ref.Kind != "Service" {
 		return
 	}
@@ -262,7 +290,7 @@ func setServiceBackendRef(rule *gatewayv1beta1.HTTPRouteRule, ref gatewayv1beta1
 		return
 	}
 	oldRefs := rule.BackendRefs
-	rule.BackendRefs = []gatewayv1beta1.HTTPBackendRef{}
+	rule.BackendRefs = []gatewayv1.HTTPBackendRef{}
 	for i := range oldRefs {
 		if i == index {
 			rule.BackendRefs = append(rule.BackendRefs, ref)
@@ -272,13 +300,13 @@ func setServiceBackendRef(rule *gatewayv1beta1.HTTPRouteRule, ref gatewayv1beta1
 	}
 }
 
-func filterOutServiceBackendRef(rule *gatewayv1beta1.HTTPRouteRule, serviceName string) {
+func filterOutServiceBackendRef(rule *gatewayv1.HTTPRouteRule, serviceName string) {
 	index, ref := getServiceBackendRef(*rule, serviceName)
 	if ref == nil {
 		return
 	}
 	oldRefs := rule.BackendRefs
-	rule.BackendRefs = []gatewayv1beta1.HTTPBackendRef{}
+	rule.BackendRefs = []gatewayv1.HTTPBackendRef{}
 	for i := range oldRefs {
 		if i == index {
 			continue
