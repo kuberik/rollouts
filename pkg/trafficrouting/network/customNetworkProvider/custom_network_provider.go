@@ -49,14 +49,16 @@ const (
 	LuaConfigMap           = "kruise-rollout-configuration"
 )
 
+// LuaData is passed to the lua scripts as `obj`. The explicit json tags keep the lowerCamelCase
+// keys that the scripts rely on; apimachinery >= 0.33 no longer lower-cases untagged field names.
 type LuaData struct {
-	Data                  Data
-	CanaryWeight          int32
-	StableWeight          int32
-	Matches               []v1beta1.HttpRouteMatch
-	CanaryService         string
-	StableService         string
-	RequestHeaderModifier *gatewayv1beta1.HTTPHeaderFilter
+	Data                  Data                             `json:"data"`
+	CanaryWeight          int32                            `json:"canaryWeight"`
+	StableWeight          int32                            `json:"stableWeight"`
+	Matches               []v1beta1.HttpRouteMatch         `json:"matches"`
+	CanaryService         string                           `json:"canaryService"`
+	StableService         string                           `json:"stableService"`
+	RequestHeaderModifier *gatewayv1beta1.HTTPHeaderFilter `json:"requestHeaderModifier"`
 }
 type Data struct {
 	Spec        interface{}       `json:"spec,omitempty"`

@@ -232,12 +232,14 @@ func (r *ingressController) executeLuaForCanary(annotations map[string]string, w
 		// so we need to pass weight=-1 to indicate the case where weight is nil.
 		weight = utilpointer.Int32(-1)
 	}
+	// explicit json tags keep the lowerCamelCase keys used by the lua script; apimachinery >= 0.33
+	// no longer lower-cases untagged field names.
 	type LuaData struct {
-		Annotations           map[string]string
-		Weight                string
-		Matches               []v1beta1.HttpRouteMatch
-		CanaryService         string
-		RequestHeaderModifier *gatewayv1beta1.HTTPHeaderFilter
+		Annotations           map[string]string                `json:"annotations"`
+		Weight                string                           `json:"weight"`
+		Matches               []v1beta1.HttpRouteMatch         `json:"matches"`
+		CanaryService         string                           `json:"canaryService"`
+		RequestHeaderModifier *gatewayv1beta1.HTTPHeaderFilter `json:"requestHeaderModifier"`
 	}
 	data := &LuaData{
 		Annotations:           annotations,
