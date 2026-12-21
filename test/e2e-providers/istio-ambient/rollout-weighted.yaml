@@ -1,0 +1,15 @@
+apiVersion: rollouts.kruise.io/v1beta1
+kind: Rollout
+metadata: {name: echo, namespace: amb}
+spec:
+  workloadRef: {apiVersion: apps/v1, kind: Deployment, name: echo}
+  strategy:
+    canary:
+      enableExtraWorkloadForCanary: true
+      steps:
+      - {replicas: 1, traffic: 20%, pause: {}}
+      - {replicas: 1, traffic: 50%, pause: {}}
+      - {replicas: 100%, traffic: 100%}
+      trafficRoutings:
+      - service: echo
+        gateway: {httpRouteName: echo}
