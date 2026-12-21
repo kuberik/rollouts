@@ -46,7 +46,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	crrecorder "sigs.k8s.io/controller-runtime/pkg/recorder"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 
 	daemonsetutil "github.com/openkruise/rollouts/pkg/controller/nativedaemonset/util"
 	"github.com/openkruise/rollouts/pkg/util"
@@ -1750,6 +1752,14 @@ func TestExpectationsMechanism(t *testing.T) {
 type mockManager struct {
 	client client.Client
 	scheme *runtime.Scheme
+}
+
+func (m *mockManager) GetConverterRegistry() conversion.Registry {
+	return conversion.NewRegistry()
+}
+
+func (m *mockManager) GetEventRecorder(name string) crrecorder.EventRecorder {
+	return nil
 }
 
 func (m *mockManager) GetClient() client.Client {

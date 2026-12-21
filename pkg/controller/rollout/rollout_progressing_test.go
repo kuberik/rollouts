@@ -1135,12 +1135,12 @@ func TestReCalculateCanaryStepIndex(t *testing.T) {
 			rollout := cs.getRollout()
 			workload, err := reconciler.finder.GetWorkloadForRef(rollout)
 			if err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			c := &RolloutContext{Rollout: rollout, Workload: workload}
 			newStepIndex, err := reconciler.recalculateCanaryStep(c)
 			if err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			if cs.expectStepIndex != newStepIndex {
 				t.Fatalf("expect %d, but %d", cs.expectStepIndex, newStepIndex)

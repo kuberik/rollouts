@@ -260,7 +260,7 @@ func (dc *DeploymentController) getNewReplicaSet(ctx context.Context, d *apps.De
 				klog.Errorf("Failed to update deployment status after RS creation failure: %v", updateErr)
 			}
 		}
-		dc.eventRecorder.Eventf(d, v1.EventTypeWarning, deploymentutil.FailedRSCreateReason, msg)
+		dc.eventRecorder.Eventf(d, v1.EventTypeWarning, deploymentutil.FailedRSCreateReason, "%s", msg)
 		return nil, err
 	}
 	if !alreadyExists && newReplicasCount > 0 {
