@@ -80,7 +80,7 @@ func TestHandleStatefulSet(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -94,7 +94,7 @@ func TestHandleStatefulSet(t *testing.T) {
 			if cs.isError && err == nil {
 				t.Fatal("handleStatefulSetLikeWorkload failed")
 			} else if !cs.isError && err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			newStructured := &kruiseappsv1beta1.StatefulSet{}
 			err = runtime.DefaultUnstructuredConverter.FromUnstructured(newUnstructured.Object, newStructured)

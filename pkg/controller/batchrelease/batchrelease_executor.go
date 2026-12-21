@@ -204,7 +204,7 @@ func (r *Executor) getReleaseController(ctx context.Context, release *v1beta1.Ba
 	if !util.IsSupportedWorkload(gvk) {
 		message := fmt.Sprintf("the workload type '%v' is not supported", gvk)
 		r.recorder.Event(release, v1.EventTypeWarning, "UnsupportedWorkload", message)
-		return nil, fmt.Errorf(message)
+		return nil, fmt.Errorf("%s", message)
 	}
 
 	targetKey := types.NamespacedName{

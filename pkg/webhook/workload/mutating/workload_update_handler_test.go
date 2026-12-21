@@ -1192,11 +1192,11 @@ func TestHandlerDeployment(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 			for _, rs := range cs.getRs() {
 				if err := client.Create(context.TODO(), rs); err != nil {
-					t.Errorf(err.Error())
+					t.Errorf("%s", err.Error())
 				}
 			}
 
@@ -1208,7 +1208,7 @@ func TestHandlerDeployment(t *testing.T) {
 				}
 				return //no need to check again
 			} else if !cs.isError && err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			delete(newObj.Labels, appsv1alpha1.DeploymentStableRevisionLabel)
 			if !reflect.DeepEqual(newObj, cs.expectObj()) {
@@ -1537,7 +1537,7 @@ func TestHandlerCloneSet(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -1545,7 +1545,7 @@ func TestHandlerCloneSet(t *testing.T) {
 			if cs.isError && err == nil {
 				t.Fatal("handlerCloneSet failed")
 			} else if !cs.isError && err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			if !reflect.DeepEqual(newObj, cs.expectObj()) {
 				by, _ := json.Marshal(newObj)
@@ -1601,7 +1601,7 @@ func TestHandlerDaemonSet(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -1609,7 +1609,7 @@ func TestHandlerDaemonSet(t *testing.T) {
 			if cs.isError && err == nil {
 				t.Fatal("handlerDaemonSet failed")
 			} else if !cs.isError && err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			if !reflect.DeepEqual(newObj, cs.expectObj()) {
 				by, _ := json.Marshal(newObj)
@@ -2025,7 +2025,7 @@ func TestHandlerNativeDaemonSet(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -2033,7 +2033,7 @@ func TestHandlerNativeDaemonSet(t *testing.T) {
 			if cs.isError && err == nil {
 				t.Fatal("handleNativeDaemonSet failed")
 			} else if !cs.isError && err != nil {
-				t.Fatalf(err.Error())
+				t.Fatalf("%s", err.Error())
 			}
 			if !reflect.DeepEqual(newObj, cs.expectObj()) {
 				by, _ := json.Marshal(newObj)
@@ -2128,7 +2128,7 @@ func TestHandlerNativeDaemonSetErrorCases(t *testing.T) {
 
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -2278,7 +2278,7 @@ func TestHandlerNativeDaemonSetTemplateComparison(t *testing.T) {
 			}
 			rollout := cs.getRollout()
 			if err := client.Create(context.TODO(), rollout); err != nil {
-				t.Errorf(err.Error())
+				t.Errorf("%s", err.Error())
 			}
 
 			oldObj, newObj := cs.getObjs()
@@ -2369,7 +2369,7 @@ func TestCheckWorkloadRule(t *testing.T) {
 		},
 	}
 	if err := client.Create(context.TODO(), &webhook); err != nil {
-		t.Errorf(err.Error())
+		t.Errorf("%s", err.Error())
 	}
 	resource := metav1.GroupVersionResource{Group: "apps", Version: "v1", Resource: "deployments"}
 	testCases := []struct {

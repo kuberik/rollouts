@@ -207,11 +207,11 @@ func TestInitialize(t *testing.T) {
 			fakeCli := fake.NewClientBuilder().WithScheme(scheme).Build()
 			err := fakeCli.Create(context.TODO(), cs.getUnstructured())
 			if err != nil {
-				klog.Errorf(err.Error())
+				klog.Errorf("%s", err.Error())
 				return
 			}
 			if err := fakeCli.Create(context.TODO(), cs.getConfigMap()); err != nil {
-				klog.Errorf(err.Error())
+				klog.Errorf("%s", err.Error())
 			}
 			c, _ := NewCustomController(fakeCli, cs.getConfig())
 			err = c.Initialize(context.TODO())
@@ -635,7 +635,7 @@ func TestFinalise(t *testing.T) {
 			fakeCli := fake.NewClientBuilder().WithScheme(scheme).Build()
 			err := fakeCli.Create(context.TODO(), cs.getUnstructured())
 			if err != nil {
-				klog.Errorf(err.Error())
+				klog.Errorf("%s", err.Error())
 				return
 			}
 			c, _ := NewCustomController(fakeCli, cs.getConfig())

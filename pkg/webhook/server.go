@@ -94,7 +94,7 @@ func SetupWithManager(mgr manager.Manager) error {
 		return err
 	}
 	// register conversion webhook
-	server.Register("/convert", conversion.NewWebhookHandler(mgr.GetScheme()))
+	server.Register("/convert", conversion.NewWebhookHandler(mgr.GetScheme(), mgr.GetConverterRegistry()))
 
 	klog.Infof("webhook init done")
 	return nil
