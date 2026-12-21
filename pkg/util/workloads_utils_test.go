@@ -218,10 +218,14 @@ func TestGetOwnerWorkload(t *testing.T) {
 			cli := fake.NewClientBuilder().WithScheme(scheme).WithObjects(objects...).Build()
 			got, err := GetOwnerWorkload(cli, son)
 			Expect(err).NotTo(HaveOccurred())
+			// the fake client does not populate TypeMeta/resourceVersion on the returned object,
+			// so compare the identity of the workload instead of the whole object.
+			same := reflect.TypeOf(father) == reflect.TypeOf(got) &&
+				father.GetNamespace() == got.GetNamespace() && father.GetName() == got.GetName()
 			if cs.Expect {
-				Expect(reflect.DeepEqual(father, got)).Should(BeTrue())
+				Expect(same).Should(BeTrue())
 			} else {
-				Expect(reflect.DeepEqual(father, got)).Should(BeFalse())
+				Expect(same).Should(BeFalse())
 			}
 		})
 	}

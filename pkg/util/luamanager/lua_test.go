@@ -34,12 +34,12 @@ import (
 )
 
 type LuaData struct {
-	Data          Data
-	CanaryWeight  int32
-	StableWeight  int32
-	Matches       []rolloutv1alpha1.HttpRouteMatch
-	CanaryService string
-	StableService string
+	Data          Data                             `json:"data"`
+	CanaryWeight  int32                            `json:"canaryWeight"`
+	StableWeight  int32                            `json:"stableWeight"`
+	Matches       []rolloutv1alpha1.HttpRouteMatch `json:"matches"`
+	CanaryService string                           `json:"canaryService"`
+	StableService string                           `json:"stableService"`
 }
 type Data struct {
 	Spec        interface{}       `json:"spec,omitempty"`
@@ -58,9 +58,9 @@ func TestRunLuaScript(t *testing.T) {
 			name: "lua script test 1",
 			getObj: func() *unstructured.Unstructured {
 				type LuaData struct {
-					Annotations map[string]string
-					Weight      string
-					Matches     []rolloutv1alpha1.HttpRouteMatch
+					Annotations map[string]string                `json:"annotations"`
+					Weight      string                           `json:"weight"`
+					Matches     []rolloutv1alpha1.HttpRouteMatch `json:"matches"`
 				}
 				data := &LuaData{
 					Annotations: map[string]string{

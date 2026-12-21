@@ -158,7 +158,7 @@ func (r *ControllerFinder) getKruiseCloneSet(namespace string, ref *rolloutv1bet
 		StableRevision:     cloneSet.Status.CurrentRevision[strings.LastIndex(cloneSet.Status.CurrentRevision, "-")+1:],
 		CanaryRevision:     cloneSet.Status.UpdateRevision[strings.LastIndex(cloneSet.Status.UpdateRevision, "-")+1:],
 		ObjectMeta:         cloneSet.ObjectMeta,
-		TypeMeta:           cloneSet.TypeMeta,
+		TypeMeta:           metav1.TypeMeta{APIVersion: ControllerKruiseKindCS.GroupVersion().String(), Kind: ControllerKruiseKindCS.Kind},
 		Replicas:           *cloneSet.Spec.Replicas,
 		PodTemplateHash:    cloneSet.Status.UpdateRevision[strings.LastIndex(cloneSet.Status.UpdateRevision, "-")+1:],
 		IsStatusConsistent: true,
@@ -200,7 +200,7 @@ func (r *ControllerFinder) getKruiseDaemonSet(namespace string, ref *rolloutv1be
 		//StableRevision:     daemonSet.Status.CurrentRevision[strings.LastIndex(cloneSet.Status.CurrentRevision, "-")+1:],
 		CanaryRevision:     daemonSet.Status.DaemonSetHash[strings.LastIndex(daemonSet.Status.DaemonSetHash, "-")+1:],
 		ObjectMeta:         daemonSet.ObjectMeta,
-		TypeMeta:           daemonSet.TypeMeta,
+		TypeMeta:           metav1.TypeMeta{APIVersion: ControllerKruiseKindDS.GroupVersion().String(), Kind: ControllerKruiseKindDS.Kind},
 		Replicas:           daemonSet.Status.DesiredNumberScheduled,
 		PodTemplateHash:    daemonSet.Status.DaemonSetHash[strings.LastIndex(daemonSet.Status.DaemonSetHash, "-")+1:],
 		IsStatusConsistent: true,
@@ -243,7 +243,7 @@ func (r *ControllerFinder) getNativeDaemonSet(namespace string, ref *rolloutv1be
 	workload := &Workload{
 		RevisionLabelKey:   apps.ControllerRevisionHashLabelKey, // Use ControllerRevision hash label key
 		ObjectMeta:         daemonSet.ObjectMeta,
-		TypeMeta:           daemonSet.TypeMeta,
+		TypeMeta:           metav1.TypeMeta{APIVersion: ControllerKindDS.GroupVersion().String(), Kind: ControllerKindDS.Kind},
 		Replicas:           daemonSet.Status.DesiredNumberScheduled,
 		IsStatusConsistent: true,
 	}
@@ -325,7 +325,7 @@ func (r *ControllerFinder) getAdvancedDeployment(namespace string, ref *rolloutv
 		StableRevision:     stableRevision,
 		CanaryRevision:     ComputeHash(&deployment.Spec.Template, nil),
 		ObjectMeta:         deployment.ObjectMeta,
-		TypeMeta:           deployment.TypeMeta,
+		TypeMeta:           metav1.TypeMeta{APIVersion: ControllerKindDep.GroupVersion().String(), Kind: ControllerKindDep.Kind},
 		Replicas:           *deployment.Spec.Replicas,
 		IsStatusConsistent: true,
 	}
@@ -379,7 +379,7 @@ func (r *ControllerFinder) getDeployment(namespace string, ref *rolloutv1beta1.O
 
 	workload := &Workload{
 		ObjectMeta:         stable.ObjectMeta,
-		TypeMeta:           stable.TypeMeta,
+		TypeMeta:           metav1.TypeMeta{APIVersion: ControllerKindDep.GroupVersion().String(), Kind: ControllerKindDep.Kind},
 		Replicas:           *stable.Spec.Replicas,
 		IsStatusConsistent: true,
 		StableRevision:     stableRs.Labels[apps.DefaultDeploymentUniqueLabelKey],
@@ -428,6 +428,8 @@ func (r *ControllerFinder) getStatefulSetLikeWorkload(namespace string, ref *rol
 		return nil, err
 	}
 
+	// typed clients (and the controller-runtime fake client) do not populate TypeMeta
+	set.GetObjectKind().SetGroupVersionKind(schema.FromAPIVersionAndKind(ref.APIVersion, ref.Kind))
 	workloadInfo := ParseWorkload(set)
 	if workloadInfo.Generation != workloadInfo.Status.ObservedGeneration {
 		return &Workload{IsStatusConsistent: false}, nil
