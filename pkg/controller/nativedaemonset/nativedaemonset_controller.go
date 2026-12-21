@@ -275,27 +275,50 @@ func (r *ReconcileNativeDaemonSet) analyzePods(pods []*corev1.Pod, updateRevisio
 	// Step 1: Classify pods into updated and to-be-deleted
 	updatedPods, updatedAndNotReadyCount, podsToDelete := daemonsetutil.ClassifyPods(pods, updateRevision)
 
+	// Step 1b: Pods of an old revision that are already terminating were deleted by an earlier
+	// reconcile of this batch (or by someone else). The built-in DaemonSet controller replaces
+	// them with a pod of the update revision, so they already count towards the batch, but they
+	// are not yet visible as updated pods. Without this, a reconcile that runs between the
+	// delete being observed and the replacement pod being created deletes one more pod and
+	// overshoots the batch. They still occupy maxUnavailable quota.
+	terminatingOldPods := int32(0)
+	candidates := make([]*corev1.Pod, 0, len(podsToDelete))
+	for _, pod := range podsToDelete {
+		if !pod.DeletionTimestamp.IsZero() {
+			terminatingOldPods++
+			continue
+		}
+		candidates = append(candidates, pod)
+	}
+	podsToDelete = candidates
+
 	// Step 2: Check if batch is already completed
 	if updatedPods >= desiredUpdatedReplicas {
 		klog.Infof("Batch completed: have %d updated pods >= %d desired", updatedPods, desiredUpdatedReplicas)
 		return podsToDelete, 0, nil
 	}
+	if updatedPods+terminatingOldPods >= desiredUpdatedReplicas {
+		klog.Infof("Batch completed: have %d updated pods and %d terminating pods being replaced >= %d desired",
+			updatedPods, terminatingOldPods, desiredUpdatedReplicas)
+		return nil, 0, nil
+	}
 
 	// Step 3: Calculate how many pods need to be deleted
-	needToDelete := desiredUpdatedReplicas - updatedPods
+	needToDelete := desiredUpdatedReplicas - updatedPods - terminatingOldPods
 	maxUnavailable := daemonsetutil.GetMaxUnavailable(daemon)
 
-	klog.Infof("Current status - updatedPods: %d, desired: %d, needToDelete: %d, updatedAndNotReady: %d, maxUnavailable: %d",
-		updatedPods, desiredUpdatedReplicas, needToDelete, updatedAndNotReadyCount, maxUnavailable)
+	klog.Infof("Current status - updatedPods: %d, desired: %d, needToDelete: %d, updatedAndNotReady: %d, terminatingOld: %d, maxUnavailable: %d",
+		updatedPods, desiredUpdatedReplicas, needToDelete, updatedAndNotReadyCount, terminatingOldPods, maxUnavailable)
 
 	// Step 4: Sort pods by deletion priority (pending, not ready, low cost, newer pods first)
 	daemonsetutil.SortPodsForDeletion(podsToDelete)
 
-	// Step 5: Calculate actual deletion count considering maxUnavailable constraint
+	// Step 5: Calculate actual deletion count considering maxUnavailable constraint.
+	// Terminating pods are unavailable too.
 	actualNeedToDelete := daemonsetutil.CalculateDeletionQuota(
 		podsToDelete,
 		needToDelete,
-		updatedAndNotReadyCount,
+		updatedAndNotReadyCount+terminatingOldPods,
 		maxUnavailable,
 	)
 
