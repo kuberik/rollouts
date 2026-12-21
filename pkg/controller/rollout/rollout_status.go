@@ -215,16 +215,31 @@ func (r *RolloutReconciler) updateRolloutStatusInternal(rollout *v1beta1.Rollout
 		return nil
 	}
 	rolloutClone := rollout.DeepCopy()
+	skipped := false
 	if err := retry.RetryOnConflict(retry.DefaultBackoff, func() error {
 		if err := r.Client.Get(context.TODO(), types.NamespacedName{Namespace: rollout.Namespace, Name: rollout.Name}, rolloutClone); err != nil {
 			klog.Errorf("error getting updated rollout(%s/%s) from client", rollout.Namespace, rollout.Name)
 			return err
+		}
+		// The status was computed from rollout.Status. If somebody else (e.g. a user resuming a paused
+		// step by patching currentStepState) changed the step state in the meantime and this update does
+		// not intend to change it, do not overwrite their change with our stale value. The change
+		// triggers a new reconcile that recomputes the status from the fresh object.
+		if base, fresh, want := rollout.Status.GetSubStatus(), rolloutClone.Status.GetSubStatus(), newStatus.GetSubStatus(); base != nil && fresh != nil && want != nil &&
+			fresh.CurrentStepState != base.CurrentStepState && want.CurrentStepState == base.CurrentStepState {
+			klog.Infof("rollout(%s/%s) step state was changed from(%s) to(%s) concurrently, skip stale status update",
+				rollout.Namespace, rollout.Name, base.CurrentStepState, fresh.CurrentStepState)
+			skipped = true
+			return nil
 		}
 		rolloutClone.Status = newStatus
 		return r.Client.Status().Update(context.TODO(), rolloutClone)
 	}); err != nil {
 		klog.Errorf("update rollout(%s/%s) status failed: %s", rollout.Namespace, rollout.Name, err.Error())
 		return err
+	}
+	if skipped {
+		return nil
 	}
 	klog.Infof("rollout(%s/%s) status from(%s) -> to(%s) success", rollout.Namespace, rollout.Name, util.DumpJSON(rollout.Status), util.DumpJSON(newStatus))
 	rollout.Status = newStatus
