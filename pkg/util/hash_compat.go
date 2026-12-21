@@ -43,7 +43,7 @@ type podTemplateHashFields struct {
 	// scopedTokens are tokens that render like a baseline field of another struct. They are only
 	// removed from the structs they belong to, keyed by the type name spew prints for the struct.
 	scopedTokens map[string][]string
-	// unsupported lists new fields whose zero value cannot be recognised in the dump (non pointer
+	// unsupported lists new fields whose zero value cannot be recognized in the dump (non pointer
 	// structs). The unit tests fail while this is not empty.
 	unsupported []string
 	// typeChanged lists baseline fields whose Go type differs from the baseline. Templates that
@@ -73,7 +73,7 @@ func buildPodTemplateHashFields() podTemplateHashFields {
 	var added []scopedToken
 	var walk func(t reflect.Type)
 	walk = func(t reflect.Type) {
-		for t.Kind() == reflect.Ptr || t.Kind() == reflect.Slice || t.Kind() == reflect.Array {
+		for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Array {
 			t = t.Elem()
 		}
 		if t.Kind() == reflect.Map {
@@ -140,10 +140,10 @@ func buildPodTemplateHashFields() podTemplateHashFields {
 }
 
 // zeroSpewValues returns how spew renders the zero values of a field of type t, after the
-// "(type)" prefix. The second result is false when the zero value is not recognisable.
+// "(type)" prefix. The second result is false when the zero value is not recognizable.
 func zeroSpewValues(t reflect.Type) ([]string, bool) {
 	switch t.Kind() {
-	case reflect.Ptr, reflect.Interface:
+	case reflect.Pointer, reflect.Interface:
 		return []string{"<nil>"}, true
 	case reflect.Slice:
 		return []string{"<nil>", "[]"}, true
