@@ -76,6 +76,11 @@ dump_state() {
   kubectl -n "$NS" get rollout,deploy,pods,svc -o wide || true
   kubectl -n "$NS" get "$ROUTE" -o yaml || true
   kubectl -n "$NS" get rollout echo -o yaml || true
+  kubectl -n kruise-rollout get pods -o wide || true
+  kubectl -n kruise-rollout get pods -o jsonpath='{range .items[*]}{.metadata.name}{" lastState="}{.status.containerStatuses[0].lastState}{"\n"}{end}' || true
+  echo "---- previous manager container (if it restarted)"
+  kubectl -n kruise-rollout logs deploy/kruise-rollout-controller-manager --previous --tail=120 | cut -c1-400 || true
+  echo "---- current manager container"
   kubectl -n kruise-rollout logs deploy/kruise-rollout-controller-manager --tail=200 | cut -c1-300 || true
 }
 
