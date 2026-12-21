@@ -37,6 +37,13 @@ route_clean() { ! kubectl -n "$NS" get "$ROUTE" -o yaml | grep -q 'echo-canary';
 
 wait_step() { wait_for "rollout step $1 paused" 240 step_paused "$1"; }
 wait_completed() { wait_for "rollout completed" 360 rollout_completed; }
+# A cancelled rollout ends Healthy with Progressing=False/Completed. Without openkruise/rollouts#340
+# canaryStatus keeps the step state it had when the rollback started, so don't look at it here.
+rollout_cancelled() {
+  [ "$(rollout_field '{.status.phase}')" = "Healthy" ] &&
+    [ "$(rollout_field '{.status.conditions[?(@.type=="Progressing")].reason}')" = "Completed" ]
+}
+wait_cancelled() { wait_for "rollout cancelled" 360 rollout_cancelled; }
 wait_cleanup() { wait_for "canary service removed" 120 canary_gone; wait_for "route free of canary refs" 60 route_clean; }
 
 approve() {
@@ -113,7 +120,7 @@ run_suite() {
   assert_between "header false stays stable" "$(count_of "$out" v2)" "$REQUESTS" "$REQUESTS"
   log "rollback to stable"
   set_version v2
-  wait_completed; wait_cleanup
+  wait_cancelled; wait_cleanup
   out=$(tally 'x-canary: true'); log "after rollback, x-canary true: $out"
   assert_between "rollback restores stable routing" "$(count_of "$out" v2)" "$REQUESTS" "$REQUESTS"
   log "PASS $1"
