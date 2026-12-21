@@ -196,3 +196,42 @@ jobs:
               kubectl get pod -n kruise-rollout --no-headers | grep manager | awk '{print $1}' | xargs kubectl logs -n kruise-rollout
           fi
           exit $retVal
+
+  # Script-driven traffic provider suites: real requests from an in-cluster curl pod
+  # are counted per version while a Deployment canary walks weighted and header-match
+  # steps, rolls back and finalizes (see test/e2e-providers/).
+  e2e-providers:
+    name: ${{ matrix.provider.name }} (k8s 1.37)
+    needs: build-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        provider:
+          - name: envoy-gateway-httproute-v1
+            dir: envoy-gateway
+          - name: istio-ambient-gamma
+            dir: istio-ambient
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Kind Cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          node_image: kindest/node:v1.37.0
+          cluster_name: ${{ env.KIND_CLUSTER_NAME }}
+          version: ${{ env.KIND_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-image
+      - name: Load image into kind
+        run: |
+          docker load -i kruise-rollout-e2e.tar
+          kind load docker-image --name="${KIND_CLUSTER_NAME}" "${E2E_IMAGE}"
+      - name: Install Kruise Rollout
+        run: |
+          set -ex
+          IMG="${E2E_IMAGE}" ./scripts/deploy_kind.sh
+          kubectl rollout status deployment/kruise-rollout-controller-manager -n kruise-rollout --timeout=180s
+      - name: Run ${{ matrix.provider.name }}
+        run: ./test/e2e-providers/run.sh "${{ matrix.provider.dir }}"
