@@ -19,31 +19,30 @@ import (
 
 	utilpointer "k8s.io/utils/pointer"
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
-	gatewayv1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 
 	"github.com/openkruise/rollouts/api/v1beta1"
 	"github.com/openkruise/rollouts/pkg/util"
 )
 
 var (
-	kindSvc = gatewayv1beta1.Kind("Service")
-	portNum = gatewayv1beta1.PortNumber(8080)
+	kindSvc = gatewayv1.Kind("Service")
+	portNum = gatewayv1.PortNumber(8080)
 
-	routeDemo = gatewayv1beta1.HTTPRoute{
-		Spec: gatewayv1beta1.HTTPRouteSpec{
-			Rules: []gatewayv1beta1.HTTPRouteRule{
+	routeDemo = gatewayv1.HTTPRoute{
+		Spec: gatewayv1.HTTPRouteSpec{
+			Rules: []gatewayv1.HTTPRouteRule{
 				{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/web"),
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "web-svc",
 									Port: &portNum,
@@ -53,12 +52,12 @@ var (
 					},
 				},
 				{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
@@ -66,15 +65,15 @@ var (
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc",
 									Port: &portNum,
@@ -84,17 +83,17 @@ var (
 					},
 				},
 				{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/list"),
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "list-svc",
 									Port: &portNum,
@@ -104,17 +103,17 @@ var (
 					},
 				},
 				{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc",
 									Port: &portNum,
@@ -131,13 +130,13 @@ var (
 func TestBuildDesiredHTTPRoute(t *testing.T) {
 	cases := []struct {
 		name          string
-		getRouteRules func() []gatewayv1beta1.HTTPRouteRule
+		getRouteRules func() []gatewayv1.HTTPRouteRule
 		getRoutes     func() (*int32, []v1beta1.HttpRouteMatch)
-		desiredRules  func() []gatewayv1beta1.HTTPRouteRule
+		desiredRules  func() []gatewayv1.HTTPRouteRule
 	}{
 		{
 			name: "test headers",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				return rules
 			},
@@ -146,7 +145,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 				return nil, []v1beta1.HttpRouteMatch{
 					// header
 					{
-						Headers: []gatewayv1beta1.HTTPHeaderMatch{
+						Headers: []gatewayv1.HTTPHeaderMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -158,7 +157,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					}, {
-						Headers: []gatewayv1beta1.HTTPHeaderMatch{
+						Headers: []gatewayv1.HTTPHeaderMatch{
 							{
 								Name:  "user_id",
 								Value: "234*",
@@ -172,16 +171,16 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 					},
 				}
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				iType := gatewayv1.HeaderMatchRegularExpression
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
@@ -198,10 +197,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
@@ -218,10 +217,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -234,10 +233,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "234*",
@@ -250,10 +249,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -262,13 +261,13 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				})
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -281,10 +280,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "234*",
@@ -297,10 +296,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -314,7 +313,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 		},
 		{
 			name: "test query params",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				return rules
 			},
@@ -323,7 +322,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 				return nil, []v1beta1.HttpRouteMatch{
 					// queryparams
 					{
-						QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+						QueryParams: []gatewayv1.HTTPQueryParamMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -335,7 +334,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					}, {
-						QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+						QueryParams: []gatewayv1.HTTPQueryParamMatch{
 							{
 								Name:  "user_id",
 								Value: "234*",
@@ -349,22 +348,22 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 					},
 				}
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				iType := gatewayv1.QueryParamMatchRegularExpression
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -377,16 +376,16 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "234*",
@@ -399,10 +398,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -415,10 +414,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "234*",
@@ -431,10 +430,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -443,13 +442,13 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				})
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -462,10 +461,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "234*",
@@ -478,10 +477,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -495,7 +494,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 		},
 		{
 			name: "test query params and headers",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				return rules
 			},
@@ -505,7 +504,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 				return nil, []v1beta1.HttpRouteMatch{
 					// queryParams + headers
 					{
-						QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+						QueryParams: []gatewayv1.HTTPQueryParamMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -516,7 +515,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 								Value: "true",
 							},
 						},
-						Headers: []gatewayv1beta1.HTTPHeaderMatch{
+						Headers: []gatewayv1.HTTPHeaderMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -530,17 +529,17 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 					},
 				}
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				iQueryParamType := gatewayv1.QueryParamMatchRegularExpression
 				iHeaderType := gatewayv1.HeaderMatchRegularExpression
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "version",
 									Value: "v2",
@@ -555,7 +554,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 									Value: "true",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -568,10 +567,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/v2/store"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -582,7 +581,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 									Value: "true",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -595,10 +594,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -607,13 +606,13 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				})
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -624,7 +623,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 									Value: "true",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -637,10 +636,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -654,7 +653,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 		},
 		{
 			name: "test path replace",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				return rules
 			},
@@ -664,7 +663,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 				return nil, []v1beta1.HttpRouteMatch{
 					// queryParams + headers + path
 					{
-						QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+						QueryParams: []gatewayv1.HTTPQueryParamMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -675,7 +674,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 								Value: "true",
 							},
 						},
-						Headers: []gatewayv1beta1.HTTPHeaderMatch{
+						Headers: []gatewayv1.HTTPHeaderMatch{
 							{
 								Name:  "user_id",
 								Value: "123*",
@@ -686,23 +685,23 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 								Value: "true",
 							},
 						},
-						Path: &gatewayv1beta1.HTTPPathMatch{
+						Path: &gatewayv1.HTTPPathMatch{
 							Value: utilpointer.String("/storage/v2"),
 						},
 					},
 				}
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				iQueryParamType := gatewayv1.QueryParamMatchRegularExpression
 				iHeaderType := gatewayv1.HeaderMatchRegularExpression
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage/v2"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -713,7 +712,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 									Value: "true",
 								},
 							},
-							QueryParams: []gatewayv1beta1.HTTPQueryParamMatch{
+							QueryParams: []gatewayv1.HTTPQueryParamMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -726,10 +725,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -743,12 +742,12 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 		},
 		{
 			name: "canary weight: 20",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
-				rules[1].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[1].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -757,8 +756,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -767,10 +766,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				}
-				rules[3].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[3].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -779,8 +778,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -794,12 +793,12 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 			getRoutes: func() (*int32, []v1beta1.HttpRouteMatch) {
 				return utilpointer.Int32(20), nil
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
-				rules[1].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[1].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -808,8 +807,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -818,10 +817,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				}
-				rules[3].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[3].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -830,8 +829,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -845,12 +844,12 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 		},
 		{
 			name: "canary weight: -1",
-			getRouteRules: func() []gatewayv1beta1.HTTPRouteRule {
+			getRouteRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
-				rules[1].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[1].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -859,8 +858,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -869,10 +868,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 				}
-				rules[3].BackendRefs = []gatewayv1beta1.HTTPBackendRef{
+				rules[3].BackendRefs = []gatewayv1.HTTPBackendRef{
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc",
 								Port: &portNum,
@@ -881,8 +880,8 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 						},
 					},
 					{
-						BackendRef: gatewayv1beta1.BackendRef{
-							BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+						BackendRef: gatewayv1.BackendRef{
+							BackendObjectReference: gatewayv1.BackendObjectReference{
 								Kind: &kindSvc,
 								Name: "store-svc-canary",
 								Port: &portNum,
@@ -892,13 +891,13 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 					},
 				}
 				iType := gatewayv1.HeaderMatchRegularExpression
-				rules = append(rules, gatewayv1beta1.HTTPRouteRule{
-					Matches: []gatewayv1beta1.HTTPRouteMatch{
+				rules = append(rules, gatewayv1.HTTPRouteRule{
+					Matches: []gatewayv1.HTTPRouteMatch{
 						{
-							Path: &gatewayv1beta1.HTTPPathMatch{
+							Path: &gatewayv1.HTTPPathMatch{
 								Value: utilpointer.String("/storage"),
 							},
-							Headers: []gatewayv1beta1.HTTPHeaderMatch{
+							Headers: []gatewayv1.HTTPHeaderMatch{
 								{
 									Name:  "user_id",
 									Value: "123*",
@@ -911,10 +910,10 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 							},
 						},
 					},
-					BackendRefs: []gatewayv1beta1.HTTPBackendRef{
+					BackendRefs: []gatewayv1.HTTPBackendRef{
 						{
-							BackendRef: gatewayv1beta1.BackendRef{
-								BackendObjectReference: gatewayv1beta1.BackendObjectReference{
+							BackendRef: gatewayv1.BackendRef{
+								BackendObjectReference: gatewayv1.BackendObjectReference{
 									Kind: &kindSvc,
 									Name: "store-svc-canary",
 									Port: &portNum,
@@ -928,7 +927,7 @@ func TestBuildDesiredHTTPRoute(t *testing.T) {
 			getRoutes: func() (*int32, []v1beta1.HttpRouteMatch) {
 				return utilpointer.Int32(-1), nil
 			},
-			desiredRules: func() []gatewayv1beta1.HTTPRouteRule {
+			desiredRules: func() []gatewayv1.HTTPRouteRule {
 				rules := routeDemo.DeepCopy().Spec.Rules
 				rules[3].BackendRefs[0].Weight = utilpointer.Int32(1)
 				rules[1].BackendRefs[0].Weight = utilpointer.Int32(1)

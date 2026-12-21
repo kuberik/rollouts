@@ -38,6 +38,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
+	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	gatewayv1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 	"sigs.k8s.io/yaml"
 
@@ -67,6 +68,8 @@ var _ = BeforeSuite(func(done Done) {
 	err = kruisev1beta1.AddToScheme(scheme)
 	Expect(err).Should(BeNil())
 	err = kruisev1alpha1.AddToScheme(scheme)
+	Expect(err).Should(BeNil())
+	err = gatewayv1.AddToScheme(scheme)
 	Expect(err).Should(BeNil())
 	err = gatewayv1beta1.AddToScheme(scheme)
 	Expect(err).Should(BeNil())
