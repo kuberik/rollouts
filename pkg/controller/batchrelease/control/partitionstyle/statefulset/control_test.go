@@ -726,10 +726,12 @@ func TestFinalize(t *testing.T) {
 			br := cs.release()
 			sts := cs.workload()
 			cli := fake.NewClientBuilder().WithScheme(scheme).Build()
+			// the fake client strips TypeMeta from typed objects on Create
+			gvk := sts.GetObjectKind().GroupVersionKind()
 			_ = cli.Create(context.TODO(), sts)
 			control := realController{
 				client: cli,
-				gvk:    sts.GetObjectKind().GroupVersionKind(),
+				gvk:    gvk,
 				key:    types.NamespacedName{Namespace: sts.Namespace, Name: sts.Name},
 			}
 			c, err := control.BuildController()
