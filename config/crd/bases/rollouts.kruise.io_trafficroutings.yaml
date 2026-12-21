@@ -3,7 +3,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.17.2
+    controller-gen.kubebuilder.io/version: v0.23.0
   name: trafficroutings.rollouts.kruise.io
 spec:
   group: rollouts.kruise.io
@@ -140,7 +140,7 @@ spec:
                               name:
                                 description: |-
                                   Name is the name of the HTTP Header to be matched. Name matching MUST be
-                                  case insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
+                                  case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
 
                                   If multiple entries specify equivalent header names, only the first
                                   entry with an equivalent name MUST be considered for a match. Subsequent
@@ -175,8 +175,14 @@ spec:
                                 - RegularExpression
                                 type: string
                               value:
-                                description: Value is the value of HTTP Header to
-                                  be matched.
+                                description: |-
+                                  Value is the value of HTTP Header to be matched.
+                                  <gateway:experimental:description>
+                                  Must consist of printable US-ASCII characters, optionally separated
+                                  by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
+                                  </gateway:experimental:description>
+
+                                  <gateway:experimental:validation:Pattern=`^[!-~]+([\t ]?[!-~]+)*$`>
                                 maxLength: 4096
                                 minLength: 1
                                 type: string
@@ -231,7 +237,7 @@ spec:
                             name:
                               description: |-
                                 Name is the name of the HTTP Header to be matched. Name matching MUST be
-                                case insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
+                                case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
 
                                 If multiple entries specify equivalent header names, the first entry with
                                 an equivalent name MUST be considered for a match. Subsequent entries
@@ -243,8 +249,14 @@ spec:
                               pattern: ^[A-Za-z0-9!#$%&'*+\-.^_\x60|~]+$
                               type: string
                             value:
-                              description: Value is the value of HTTP Header to be
-                                matched.
+                              description: |-
+                                Value is the value of HTTP Header to be matched.
+                                <gateway:experimental:description>
+                                Must consist of printable US-ASCII characters, optionally separated
+                                by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
+                                </gateway:experimental:description>
+
+                                <gateway:experimental:validation:Pattern=`^[!-~]+([\t ]?[!-~]+)*$`>
                               maxLength: 4096
                               minLength: 1
                               type: string
@@ -305,7 +317,7 @@ spec:
                             name:
                               description: |-
                                 Name is the name of the HTTP Header to be matched. Name matching MUST be
-                                case insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
+                                case-insensitive. (See https://tools.ietf.org/html/rfc7230#section-3.2).
 
                                 If multiple entries specify equivalent header names, the first entry with
                                 an equivalent name MUST be considered for a match. Subsequent entries
@@ -317,8 +329,14 @@ spec:
                               pattern: ^[A-Za-z0-9!#$%&'*+\-.^_\x60|~]+$
                               type: string
                             value:
-                              description: Value is the value of HTTP Header to be
-                                matched.
+                              description: |-
+                                Value is the value of HTTP Header to be matched.
+                                <gateway:experimental:description>
+                                Must consist of printable US-ASCII characters, optionally separated
+                                by single tabs or spaces. See: https://tools.ietf.org/html/rfc7230#section-3.2
+                                </gateway:experimental:description>
+
+                                <gateway:experimental:validation:Pattern=`^[!-~]+([\t ]?[!-~]+)*$`>
                               maxLength: 4096
                               minLength: 1
                               type: string
